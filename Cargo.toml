@@ -1,0 +1,19 @@
+[package]
+name = "agent-microvm"
+version = "0.2.0"
+edition = "2021"
+description = "Minimal KVM micro-VM runtime: real-mode and 64-bit Linux direct boot, snapshot, CoW fork, serial and virtio-MMIO devices"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+kvm-ioctls = "0.19"
+kvm-bindings = "0.10"
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+debug = false

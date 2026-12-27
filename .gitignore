@@ -1,0 +1,6 @@
+target/
+benchmarks/results/
+guest/build/
+kernel/build/
+*.bin
+*.cpio.gz
