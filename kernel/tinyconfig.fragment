@@ -1,0 +1,73 @@
+# Kernel config fragment for a sub-50 ms boot micro-VM guest.
+# Apply on top of `make tinyconfig` (Linux 6.x), then `make olddefconfig`.
+# Each option explains why it is needed for the agent-microvm boot path.
+#
+# Boot path requirements (src/boot.rs):
+CONFIG_64BIT=y
+CONFIG_X86_64=y
+CONFIG_PRINTK=y
+CONFIG_BUG=n
+CONFIG_SERIAL_8250=y              # 8250 UART; the VMM emulates COM1 at 0x3f8
+CONFIG_SERIAL_8250_CONSOLE=y      # console=ttyS0 with earlyprintk
+CONFIG_SERIAL_EARLYCON=y          # earlyprintk=serial,ttyS0 before the tty layer exists
+CONFIG_HYPERVISOR_GUEST=y         # enables paravirt KVM clock and PV features
+CONFIG_KVM_GUEST=y                # kvm-clock, PV EOI, PV spinlocks
+CONFIG_PARAVIRT=y
+CONFIG_PARAVIRT_CLOCK=y
+# No IOAPIC or PIC on the minimal VMM; use the legacy path and skip timers we do not emulate.
+CONFIG_X86_IO_APIC=n
+CONFIG_X86_LOCAL_APIC=y
+CONFIG_HZ_100=y                   # coarser tick reduces wake-ups during boot
+
+# Skip work that dominates boot time
+CONFIG_KALLSYMS=n
+CONFIG_DEBUG_KERNEL=n
+CONFIG_KASAN=n
+CONFIG_MODULES=n                  # monolithic kernel; no module loader
+CONFIG_SMP=n                      # one vCPU per VM; boot faster without AP bring-up
+CONFIG_NUMA=n
+CONFIG_ACPI=n                     # no ACPI tables are provided
+CONFIG_PCI=n                      # no PCI bus emulated
+CONFIG_SUSPEND=n
+CONFIG_HIBERNATION=n
+CONFIG_ENTRY_STATIC_KEYS=n
+
+# Block and filesystems for an initramfs-only boot
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_RD_GZIP=y
+CONFIG_BLK_DEV_RAM=n
+CONFIG_TMPFS=y
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+CONFIG_RAMFS=y
+CONFIG_EXT4_FS=n
+
+# Virtio-MMIO transport and vsock (src/devices/virtio_mmio.rs, virtio_vsock.rs)
+CONFIG_VIRTIO=y
+CONFIG_VIRTIO_MMIO=y
+CONFIG_VIRTIO_MMIO_CMDLINE_DEVICES=y   # devices declared on the kernel cmdline, no ACPI
+CONFIG_VIRTIO_VSOCKETS=y
+CONFIG_VSOCKETS=y
+
+# Networking off by default; enable NET + VIRTIO_NET only when a net device is attached
+CONFIG_NET=n
+
+# Required for the guest init script and benchmarks
+CONFIG_BINFMT_ELF=y
+CONFIG_BINFMT_SCRIPT=y
+CONFIG_UNIX=y
+CONFIG_FUTEX=y
+CONFIG_EPOLL=y
+CONFIG_SIGNALFD=y
+CONFIG_TIMERFD=y
+CONFIG_EVENTFD=y
+CONFIG_SHMEM=y
+CONFIG_MULTIUSER=y
+CONFIG_PRINTK_TIME=y              # timestamps on serial output for boot profiling
+
+# Security and audit off for the micro-VM (the host sandbox is the boundary)
+CONFIG_AUDIT=n
+CONFIG_SECURITY=n
+CONFIG_SECCOMP=n
